@@ -12,8 +12,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Geode SDK & Build Android64
+      - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:
-          platform: android64
+          target: Android64
           path: default
+
+      - name: Upload .geode file
+        uses: actions/upload-artifact@v4
+        with:
+          name: FullOfficialLevels-Android64
+          path: default/build/*.geode
