@@ -107,9 +107,11 @@ class $modify(MyLevelTools, LevelTools) {
     }
 };
 
-// При попытке запустить официальный уровень перенаправляем на его полную онлайн-версию
+// При входе в официальный уровень перенаправляем на его полную онлайн-версию
 class $modify(MyPlayLayer, PlayLayer) {
-    static PlayLayer* create(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+
         if (level && level->m_levelType == GJLevelType::Local) {
             auto it = g_fullLevels.find(level->m_levelID.value());
             if (it != g_fullLevels.end()) {
@@ -117,10 +119,10 @@ class $modify(MyPlayLayer, PlayLayer) {
                 Loader::get()->queueInMainThread([targetOnlineID]() {
                     auto searchObj = GJSearchObject::create(SearchType::Search, std::to_string(targetOnlineID));
                     auto browserLayer = LevelBrowserLayer::scene(searchObj);
-                    CCDirector::sharedDirector()->replaceScene(CCTransitionFade::create(0.3f, browserLayer));
+                    CCDirector::sharedDirector()->replaceScene(CCTransitionFade::create(0.2f, browserLayer));
                 });
             }
         }
-        return PlayLayer::create(level, useReplay, dontCreateObjects);
+        return true;
     }
 };
