@@ -7,7 +7,13 @@ on:
 
 jobs:
   build:
-    uses: geode-sdk/build-geode-mod/.github/workflows/build.yml@main
-    with:
-      platform: android64
-      working-directory: default
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Geode SDK & Build Android64
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          platform: android64
+          path: default
