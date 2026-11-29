@@ -109,10 +109,10 @@ class $modify(MyLevelTools, LevelTools) {
 
 // При входе в официальный уровень перенаправляем на его полную онлайн-версию
 class $modify(MyPlayLayer, PlayLayer) {
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
-        if (level && level->m_levelType == GJLevelType::Local) {
+        if (level && level->m_levelType == GJLevelType::Main) {
             auto it = g_fullLevels.find(level->m_levelID.value());
             if (it != g_fullLevels.end()) {
                 int targetOnlineID = it->second.onlineID;
