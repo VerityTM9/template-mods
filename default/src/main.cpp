@@ -54,14 +54,14 @@ class $modify(MyMenuLayer, MenuLayer) {
             for (const auto& [id, info] : g_fullLevels) {
                 if (info.songID > 0 && !mdm->isSongDownloaded(info.songID)) {
                     int songToDownload = info.songID;
-                    Loader::get()->queueInMainThread([songToDownload, delayStep]() {
+                    float delay = 1.0f + delayStep * 3.0f;
+
+                    Loader::get()->queueInMainThread([songToDownload, delay]() {
                         auto action = CCSequence::create(
-                            CCDelayTime::create(1.0f + delayStep * 3.0f),
-                            CCCallFuncO::create(
-                                MusicDownloadManager::sharedState(),
-                                callfuncO_selector(MusicDownloadManager::downloadSong),
-                                CCInteger::create(songToDownload)
-                            ),
+                            CCDelayTime::create(delay),
+                            CallFuncExt::create([songToDownload]() {
+                                MusicDownloadManager::sharedState()->downloadSong(songToDownload);
+                            }),
                             nullptr
                         );
                         if (auto scene = CCDirector::sharedDirector()->getRunningScene()) {
