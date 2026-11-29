@@ -1,9 +1,8 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/LevelTools.hpp>
-#include <Geode/modify/LevelSelectLayer.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <unordered_map>
-#include <vector>
 
 using namespace geode::prelude;
 
@@ -42,7 +41,7 @@ static const std::unordered_map<int, FullLevelInfo> g_fullLevels = {
 
 static bool g_songsQueued = false;
 
-// Автоматическая фоновая загрузка всех недостающих песен при входе в главное меню
+// Фоновая автозагрузка всех недостающих песен при входе в главное меню
 class $modify(MyMenuLayer, MenuLayer) {
     bool init() {
         if (!MenuLayer::init()) return false;
@@ -55,13 +54,6 @@ class $modify(MyMenuLayer, MenuLayer) {
             for (const auto& [id, info] : g_fullLevels) {
                 if (info.songID > 0 && !mdm->isSongDownloaded(info.songID)) {
                     int songToDownload = info.songID;
-                    // Скачиваем по одной песне каждые 3 секунды, чтобы не перегружать сеть
-                    this->runAction(CCSequence::create(
-                        CCDelayTime::create(2.0f + delayStep * 3.0f),
-                        CCCallFunc::create(this, nullptr), // заглушка для совместимости
-                        nullptr
-                    ));
-                    // Используем встроенный планировщик Geode
                     Loader::get()->queueInMainThread([songToDownload, delayStep]() {
                         auto action = CCSequence::create(
                             CCDelayTime::create(1.0f + delayStep * 3.0f),
@@ -115,17 +107,20 @@ class $modify(MyLevelTools, LevelTools) {
     }
 };
 
-// При нажатии на официальный уровень открываем его полную онлайн-версию
-class $modify(MyLevelSelectLayer, LevelSelectLayer) {
-    void onPlay(CCObject* sender) {
-        int currentID = m_scrollLayer->m_page + 1;
-        auto it = g_fullLevels.find(currentID);
-        if (it != g_fullLevels.end()) {
-            auto searchObj = GJSearchObject::create(SearchType::Search, std::to_string(it->second.onlineID));
-            auto browserLayer = LevelBrowserLayer::scene(searchObj);
-            CCDirector::sharedDirector()->replaceScene(CCTransitionFade::create(0.5f, browserLayer));
-            return;
+// При попытке запустить официальный уровень перенаправляем на его полную онлайн-версию
+class $modify(MyPlayLayer, PlayLayer) {
+    static PlayLayer* create(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+        if (level && level->m_levelType == GJLevelType::Local) {
+            auto it = g_fullLevels.find(level->m_levelID.value());
+            if (it != g_fullLevels.end()) {
+                int targetOnlineID = it->second.onlineID;
+                Loader::get()->queueInMainThread([targetOnlineID]() {
+                    auto searchObj = GJSearchObject::create(SearchType::Search, std::to_string(targetOnlineID));
+                    auto browserLayer = LevelBrowserLayer::scene(searchObj);
+                    CCDirector::sharedDirector()->replaceScene(CCTransitionFade::create(0.3f, browserLayer));
+                });
+            }
         }
-        LevelSelectLayer::onPlay(sender);
+        return PlayLayer::create(level, useReplay, dontCreateObjects);
     }
 };
