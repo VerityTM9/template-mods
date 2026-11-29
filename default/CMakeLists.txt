@@ -1,30 +1,19 @@
-name: Build Geode Mod
+cmake_minimum_required(VERSION 3.21)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+project(FullOfficialLevels VERSION 1.0.0)
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+add_library(${PROJECT_NAME} SHARED
+    src/main.cpp
+)
 
-      - name: Prepare mod files
-        run: |
-          rm -rf minimal
-          cp -r default/* .
-          rm -rf default
+if (NOT DEFINED ENV{GEODE_SDK})
+    message(FATAL_ERROR "Unable to find Geode SDK! Please define GEODE_SDK environment variable to point to Geode SDK")
+else()
+    message(STATUS "Found Geode: $ENV{GEODE_SDK}")
+endif()
 
-      - name: Build the mod
-        uses: geode-sdk/build-geode-mod@main
-        with:
-          target: Android64
+add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 
-      - name: Upload .geode file
-        uses: actions/upload-artifact@v4
-        with:
-          name: FullOfficialLevels-Android64
-          path: build/*.geode
+setup_geode_mod(${PROJECT_NAME})
