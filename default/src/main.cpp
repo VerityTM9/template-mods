@@ -1,6 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/LevelTools.hpp>
-#include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/LevelPage.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 #include <unordered_map>
 
@@ -21,7 +21,7 @@ static const std::unordered_map<int, FullLevelInfo> g_fullLevels = {
     { 4,  { 14276016,  498543, "Dry Out Full",         GJDifficulty::Harder, 7 } },
     { 5,  { 13161728,  404997, "Base After Base Full", GJDifficulty::Harder, 7 } },
     { 6,  { 13295025,  485351, "Cant Let Go Full",     GJDifficulty::Harder, 7 } },
-    { 7,  { 102092758, 168734, "Jumper Full",          GJDifficulty::Harder, 7 } },
+    { 7,  { 102092758, 0,      "Jumper Full",          GJDifficulty::Harder, 7 } },
     { 8,  { 13773624,  291458, "Time Machine Full",    GJDifficulty::Insane, 8 } },
     { 9,  { 14703083,  529148, "Cycles Full",          GJDifficulty::Insane, 8 } },
     { 10, { 15478726,  516735, "xStep Full",           GJDifficulty::Insane, 9 } },
@@ -84,7 +84,7 @@ class $modify(MyMenuLayer, MenuLayer) {
     }
 };
 
-// Меняем названия, сложности и ID песен на карточках официальных уровней
+// Меняем только названия и сложности на карточках (песни оставляем родными для каждого уровня)
 class $modify(MyLevelTools, LevelTools) {
     static GJGameLevel* getLevel(int id, bool loaded) {
         auto level = LevelTools::getLevel(id, loaded);
@@ -95,10 +95,6 @@ class $modify(MyLevelTools, LevelTools) {
             level->m_levelName = it->second.name;
             level->m_difficulty = it->second.difficulty;
             level->m_stars = it->second.stars;
-            if (it->second.songID > 0) {
-                level->m_audioTrack = 0;
-                level->m_songID = it->second.songID;
-            }
             if (it->second.difficulty == GJDifficulty::Demon) {
                 level->m_demon = 1;
             }
@@ -107,22 +103,18 @@ class $modify(MyLevelTools, LevelTools) {
     }
 };
 
-// При входе в официальный уровень перенаправляем на его полную онлайн-версию
-class $modify(MyPlayLayer, PlayLayer) {
-    bool init(GJGameLevel* level, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, dontCreateObjects)) return false;
-
-        if (level && level->m_levelType == GJLevelType::Main) {
-            auto it = g_fullLevels.find(level->m_levelID.value());
+// Перехватываем нажатие на саму карточку официального уровня (LevelPage)
+class $modify(MyLevelPage, LevelPage) {
+    void onPlay(CCObject* sender) {
+        if (m_level && m_level->m_levelType == GJLevelType::Main) {
+            auto it = g_fullLevels.find(m_level->m_levelID.value());
             if (it != g_fullLevels.end()) {
-                int targetOnlineID = it->second.onlineID;
-                Loader::get()->queueInMainThread([targetOnlineID]() {
-                    auto searchObj = GJSearchObject::create(SearchType::Search, std::to_string(targetOnlineID));
-                    auto browserLayer = LevelBrowserLayer::scene(searchObj);
-                    CCDirector::sharedDirector()->replaceScene(CCTransitionFade::create(0.2f, browserLayer));
-                });
+                auto searchObj = GJSearchObject::create(SearchType::Search, std::to_string(it->second.onlineID));
+                auto browserLayer = LevelBrowserLayer::scene(searchObj);
+                CCDirector::sharedDirector()->replaceScene(CCTransitionFade::create(0.3f, browserLayer));
+                return;
             }
         }
-        return true;
+        LevelPage::onPlay(sender);
     }
 };
