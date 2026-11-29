@@ -1,0 +1,17 @@
+{
+	"geode": "6.0.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
+	},
+	"id": "veritytm9.full-official-levels",
+	"name": "Full Version of Official Levels",
+	"version": "v1.0.0",
+	"developer": "VerityTM9",
+	"description": "Replaces official Geometry Dash levels with their full versions and automatically downloads full songs!",
+	"dependencies": {
+		"geode.node-ids": ">=v1.23.3"
+	}
+}
