@@ -15,12 +15,12 @@ struct CollabMember {
     bool isVerified = false;
 };
 
-class CollabPopup : public geode::Popup {
+class CollabPopup : public geode::Popup<std::string const&> {
 protected:
     std::string m_levelKey;
     std::vector<CollabMember> m_members;
     CCNode* m_listContainer = nullptr;
-    EventListener<web::WebTask> m_webListener;
+    async::TaskHolder<web::WebResponse> m_webListener;
 
     std::string getCurrentAccountName() {
         auto am = GJAccountManager::sharedState();
@@ -30,8 +30,7 @@ protected:
         return "Player";
     }
 
-    bool init(std::string const& levelKey) {
-        if (!Popup::init(440.f, 275.f)) return false;
+    bool setup(std::string const& levelKey) override {
         m_levelKey = levelKey;
         this->setTitle("Level Collab - Team & Roles");
 
@@ -82,7 +81,7 @@ protected:
             Mod::get()->setSavedValue(p + "tester", m_members[i].isTester);
             Mod::get()->setSavedValue(p + "verified", m_members[i].isVerified);
         }
-        Mod::get()->saveData();
+        (void)Mod::get()->saveData();
     }
 
     void refreshList() {
@@ -155,10 +154,11 @@ protected:
         req.userAgent("");
         req.bodyString(fmt::format("str={}&secret=Wmfd2893gb7", targetName));
 
-        m_webListener.bind([this, idx, targetName](web::WebTask::Event* e) {
-            if (web::WebResponse* res = e->getValue()) {
-                std::string body = res->string().unwrapOr("-1");
-                if (!res->ok() || body == "-1" || body.empty()) {
+        m_webListener.spawn(
+            req.post("https://boomlings.com"),
+            [this, idx, targetName](web::WebResponse res) {
+                std::string body = res.string().unwrapOr("-1");
+                if (!res.ok() || body == "-1" || body.empty()) {
                     if (idx < m_members.size()) {
                         m_members[idx].isVerified = false;
                         saveMembers();
@@ -174,9 +174,7 @@ protected:
                     FLAlertLayer::create("Verified", fmt::format("Player <cg>{}</c> found!", targetName), "OK")->show();
                 }
             }
-        });
-
-        m_webListener.setFilter(req.post("https://boomlings.com"));
+        );
     }
 
     void onToggleRole(CCObject* sender) {
@@ -216,11 +214,11 @@ protected:
 public:
     static CollabPopup* create(std::string const& levelKey) {
         auto ret = new CollabPopup();
-        if (ret && ret->init(levelKey)) {
+        if (ret->initAnchored(440.f, 275.f, levelKey)) {
             ret->autorelease();
             return ret;
         }
-        CC_SAFE_DELETE(ret);
+        delete ret;
         return nullptr;
     }
 };
