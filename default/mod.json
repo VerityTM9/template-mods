@@ -1,16 +1,16 @@
 {
-	"geode": "{{ geode }}",
+	"geode": "6.1.0",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
 		"mac": "2.2091",
 		"ios": "2.2091"
 	},
-	"id": "{{ id }}",
-	"name": "{{ name }}",
-	"version": "{{ version }}",
-	"developer": "{{ developer }}",
-	"description": "{{ description }}",
+	"id": "veritytm.uhhhlevelcollab",
+	"name": "Level Collab",
+	"version": "v0.1.0",
+	"developer": "VerityTM9",
+	"description": "The collab level is cool.",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3"
 	}
