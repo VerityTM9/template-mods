@@ -15,7 +15,7 @@ struct CollabMember {
     bool isVerified = false;
 };
 
-class CollabPopup : public geode::Popup<std::string const&> {
+class CollabPopup : public geode::Popup {
 protected:
     std::string m_levelKey;
     std::vector<CollabMember> m_members;
@@ -30,7 +30,9 @@ protected:
         return "Player";
     }
 
-    bool setup(std::string const& levelKey) override {
+    bool init(std::string const& levelKey) {
+        if (!Popup::init(440.f, 275.f)) return false;
+
         m_levelKey = levelKey;
         this->setTitle("Level Collab - Team & Roles");
 
@@ -214,11 +216,11 @@ protected:
 public:
     static CollabPopup* create(std::string const& levelKey) {
         auto ret = new CollabPopup();
-        if (ret->initAnchored(440.f, 275.f, levelKey)) {
+        if (ret && ret->init(levelKey)) {
             ret->autorelease();
             return ret;
         }
-        delete ret;
+        CC_SAFE_DELETE(ret);
         return nullptr;
     }
 };
