@@ -3,6 +3,7 @@
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/TextInput.hpp>
 #include <Geode/utils/web.hpp>
+#include <sstream>
 
 using namespace geode::prelude;
 
@@ -12,15 +13,143 @@ struct CollabMember {
     bool isCreator = false;
     bool isDecoration = false;
     bool isTester = false;
-    bool isVerified = false;
 };
 
+class PlayerSearchPopup : public geode::Popup {
+protected:
+    std::function<void(std::string const&)> m_onSelectPlayer;
+    TextInput* m_searchInput = nullptr;
+    CCNode* m_resultsContainer = nullptr;
+    async::TaskHolder<web::WebResponse> m_webListener;
+
+    bool init(std::function<void(std::string const&)> onSelect) {
+        if (!Popup::init(360.f, 250.f)) return false;
+
+        m_onSelectPlayer = std::move(onSelect);
+        this->setTitle("Find Players");
+
+        m_searchInput = TextInput::create(220.f, "Search player nickname...");
+        m_searchInput->setScale(0.75f);
+        m_searchInput->setPosition({145.f, 195.f});
+        m_mainLayer->addChild(m_searchInput);
+
+        auto searchBtnSpr = ButtonSprite::create("Search", "goldFont.fnt", "GJ_button_01.png", 0.65f);
+        auto searchBtn = CCMenuItemSpriteExtra::create(searchBtnSpr, this, menu_selector(PlayerSearchPopup::onSearch));
+        searchBtn->setPosition({290.f, 195.f});
+        m_buttonMenu->addChild(searchBtn);
+
+        m_resultsContainer = CCNode::create();
+        m_resultsContainer->setPosition({180.f, 100.f});
+        m_mainLayer->addChild(m_resultsContainer);
+
+        fetchPlayers("");
+        return true;
+    }
+
+    void onSearch(CCObject*) {
+        fetchPlayers(m_searchInput->getString());
+    }
+    void fetchPlayers(std::string const& query) {
+        m_resultsContainer->removeAllChildren();
+        auto loadingLbl = CCLabelBMFont::create("Searching...", "bigFont.fnt");
+        loadingLbl->setScale(0.5f);
+        m_resultsContainer->addChild(loadingLbl);
+
+        auto req = web::WebRequest();
+        req.userAgent("");
+        req.header("Content-Type", "application/x-www-form-urlencoded");
+
+        std::string url;
+        if (query.empty()) {
+            req.bodyString("type=top&count=10&secret=Wmfd2893gb7");
+            url = std::string("https://boomlings.com") + "/database/getGJScores20.php";
+        } else {
+            req.bodyString(fmt::format("str={}&page=0&secret=Wmfd2893gb7", query));
+            url = std::string("https://boomlings.com") + "/database/getGJUsers20.php";
+        }
+
+        m_webListener.spawn(req.post(url), [this, query](web::WebResponse res) {
+            m_resultsContainer->removeAllChildren();
+            std::string body = res.string().unwrapOr("-1");
+
+            if (!res.ok() || body == "-1" || body.empty()) {
+                if (!query.empty()) {
+                    FLAlertLayer::create("Error 1", "Oops! Such a player does not exist!", "OK")->show();
+                }
+                auto emptyLbl = CCLabelBMFont::create("No players found", "bigFont.fnt");
+                emptyLbl->setScale(0.5f);
+                m_resultsContainer->addChild(emptyLbl);
+                return;
+            }
+
+            std::vector<std::string> foundNames;
+            std::stringstream ss(body);
+            std::string item;
+            while (std::getline(ss, item, '|') && foundNames.size() < 8) {
+                std::stringstream itemStream(item);
+                std::string k, v;
+                while (std::getline(itemStream, k, ':') && std::getline(itemStream, v, ':')) {
+                    if (k == "1" && !v.empty()) {
+                        foundNames.push_back(v);
+                        break;
+                    }
+                }
+            }
+
+            if (foundNames.empty()) {
+                FLAlertLayer::create("Error 1", "Oops! Such a player does not exist!", "OK")->show();
+                return;
+            }
+
+            for (size_t i = 0; i < foundNames.size(); i++) {
+                float y = 65.f - (i * 20.f);
+                std::string pName = foundNames[i];
+
+                auto rowMenu = CCMenu::create();
+                rowMenu->setPosition({0.f, y});
+                m_resultsContainer->addChild(rowMenu);
+
+                auto nameLbl = CCLabelBMFont::create(pName.c_str(), "goldFont.fnt");
+                nameLbl->setScale(0.6f);
+                nameLbl->setAnchorPoint({0.f, 0.5f});
+                nameLbl->setPosition({-145.f, 0.f});
+                rowMenu->addChild(nameLbl);
+
+                auto addSpr = ButtonSprite::create("+ Add", "bigFont.fnt", "GJ_button_01.png", 0.45f);
+                auto addBtn = CCMenuItemSpriteExtra::create(addSpr, this, menu_selector(PlayerSearchPopup::onPickUser));
+                addBtn->setUserObject("username", CCString::create(pName));
+                addBtn->setPosition({115.f, 0.f});
+                rowMenu->addChild(addBtn);
+            }
+        });
+    }
+
+    void onPickUser(CCObject* sender) {
+        auto node = static_cast<CCNode*>(sender);
+        if (auto strObj = static_cast<CCString*>(node->getUserObject("username"))) {
+            if (m_onSelectPlayer) {
+                m_onSelectPlayer(strObj->getCString());
+            }
+            this->onClose(nullptr);
+        }
+    }
+
+public:
+    static PlayerSearchPopup* create(std::function<void(std::string const&)> onSelect) {
+        auto ret = new PlayerSearchPopup();
+        if (ret && ret->init(std::move(onSelect))) {
+            ret->autorelease();
+            return ret;
+        }
+        CC_SAFE_DELETE(ret);
+        return nullptr;
+    }
+};
 class CollabPopup : public geode::Popup {
 protected:
     std::string m_levelKey;
     std::vector<CollabMember> m_members;
     CCNode* m_listContainer = nullptr;
-    async::TaskHolder<web::WebResponse> m_webListener;
 
     std::string getCurrentAccountName() {
         auto am = GJAccountManager::sharedState();
@@ -36,13 +165,22 @@ protected:
         m_levelKey = levelKey;
         this->setTitle("Level Collab - Team & Roles");
 
+        auto searchIcon = CCSprite::createWithSpriteFrameName("gj_findBtn_001.png");
+        if (!searchIcon) searchIcon = CCSprite::createWithSpriteFrameName("GJ_zoomInBtn_001.png");
+        searchIcon->setScale(0.75f);
+        auto searchMenuBtn = CCMenuItemSpriteExtra::create(
+            searchIcon, this, menu_selector(CollabPopup::onOpenPlayerBrowser)
+        );
+        searchMenuBtn->setPosition({412.f, 248.f});
+        m_buttonMenu->addChild(searchMenuBtn);
+
         loadMembers();
 
         m_listContainer = CCNode::create();
         m_listContainer->setPosition({220.f, 132.f});
         m_mainLayer->addChild(m_listContainer);
 
-        auto addBtnSpr = ButtonSprite::create("+ Add Member (Max 10)", "goldFont.fnt", "GJ_button_01.png", 0.7f);
+        auto addBtnSpr = ButtonSprite::create("+ Add Manual (Max 10)", "goldFont.fnt", "GJ_button_01.png", 0.65f);
         auto addBtn = CCMenuItemSpriteExtra::create(addBtnSpr, this, menu_selector(CollabPopup::onAddMember));
         addBtn->setPosition({220.f, 24.f});
         m_buttonMenu->addChild(addBtn);
@@ -51,11 +189,25 @@ protected:
         return true;
     }
 
+    void onOpenPlayerBrowser(CCObject*) {
+        if (m_members.size() >= 10) {
+            FLAlertLayer::create("Limit Reached", "Maximum 10 members in a collab!", "OK")->show();
+            return;
+        }
+        PlayerSearchPopup::create([this](std::string const& pickedName) {
+            if (m_members.size() < 10) {
+                m_members.push_back({pickedName, false, true, false, false});
+                saveMembers();
+                refreshList();
+            }
+        })->show();
+    }
+
     void loadMembers() {
         m_members.clear();
         int count = Mod::get()->getSavedValue<int>(m_levelKey + "_count", 0);
         if (count == 0) {
-            m_members.push_back({getCurrentAccountName(), true, true, true, true, true});
+            m_members.push_back({getCurrentAccountName(), true, true, true, true});
             saveMembers();
             return;
         }
@@ -67,7 +219,6 @@ protected:
             m.isCreator = Mod::get()->getSavedValue<bool>(p + "creator", false);
             m.isDecoration = Mod::get()->getSavedValue<bool>(p + "deco", false);
             m.isTester = Mod::get()->getSavedValue<bool>(p + "tester", false);
-            m.isVerified = Mod::get()->getSavedValue<bool>(p + "verified", false);
             m_members.push_back(m);
         }
     }
@@ -81,7 +232,6 @@ protected:
             Mod::get()->setSavedValue(p + "creator", m_members[i].isCreator);
             Mod::get()->setSavedValue(p + "deco", m_members[i].isDecoration);
             Mod::get()->setSavedValue(p + "tester", m_members[i].isTester);
-            Mod::get()->setSavedValue(p + "verified", m_members[i].isVerified);
         }
         (void)Mod::get()->saveData();
     }
@@ -96,27 +246,17 @@ protected:
             rowMenu->setPosition({0.f, y});
             m_listContainer->addChild(rowMenu);
 
-            auto nameInput = TextInput::create(115.f, "Nickname");
+            auto nameInput = TextInput::create(125.f, "Nickname");
             nameInput->setString(m.name);
-            nameInput->setScale(0.62f);
-            nameInput->setPosition({-155.f, 0.f});
+            nameInput->setScale(0.65f);
+            nameInput->setPosition({-145.f, 0.f});
             nameInput->setCallback([this, i](std::string const& text) {
                 if (i < m_members.size()) {
                     m_members[i].name = text;
-                    m_members[i].isVerified = false;
                     saveMembers();
                 }
             });
             rowMenu->addChild(nameInput);
-
-            auto checkSpr = ButtonSprite::create(
-                m.isVerified ? "OK" : "?", "bigFont.fnt",
-                m.isVerified ? "GJ_button_01.png" : "GJ_button_05.png", 0.42f
-            );
-            auto checkBtn = CCMenuItemSpriteExtra::create(checkSpr, this, menu_selector(CollabPopup::onVerifyPlayer));
-            checkBtn->setTag(static_cast<int>(i));
-            checkBtn->setPosition({-98.f, 0.f});
-            rowMenu->addChild(checkBtn);
 
             auto addRoleBtn = [&](const char* label, bool active, float xPos, int roleType) {
                 auto spr = ButtonSprite::create(
@@ -142,43 +282,6 @@ protected:
         }
     }
 
-    void onVerifyPlayer(CCObject* sender) {
-        size_t idx = sender->getTag();
-        if (idx >= m_members.size()) return;
-
-        std::string targetName = m_members[idx].name;
-        if (targetName.empty()) {
-            FLAlertLayer::create("Error 1", "Oops! Such a player does not exist!", "OK")->show();
-            return;
-        }
-
-        auto req = web::WebRequest();
-        req.userAgent("");
-        req.bodyString(fmt::format("str={}&secret=Wmfd2893gb7", targetName));
-
-        m_webListener.spawn(
-            req.post("https://boomlings.com"),
-            [this, idx, targetName](web::WebResponse res) {
-                std::string body = res.string().unwrapOr("-1");
-                if (!res.ok() || body == "-1" || body.empty()) {
-                    if (idx < m_members.size()) {
-                        m_members[idx].isVerified = false;
-                        saveMembers();
-                        refreshList();
-                    }
-                    FLAlertLayer::create("Error 1", "Oops! Such a player does not exist!", "OK")->show();
-                } else {
-                    if (idx < m_members.size()) {
-                        m_members[idx].isVerified = true;
-                        saveMembers();
-                        refreshList();
-                    }
-                    FLAlertLayer::create("Verified", fmt::format("Player <cg>{}</c> found!", targetName), "OK")->show();
-                }
-            }
-        );
-    }
-
     void onToggleRole(CCObject* sender) {
         int tag = sender->getTag();
         size_t idx = tag / 10;
@@ -199,7 +302,7 @@ protected:
             FLAlertLayer::create("Limit Reached", "Maximum 10 members in a collab!", "OK")->show();
             return;
         }
-        m_members.push_back({"", false, true, false, false, false});
+        m_members.push_back({"", false, true, false, false});
         saveMembers();
         refreshList();
     }
