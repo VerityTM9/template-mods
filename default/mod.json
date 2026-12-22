@@ -11,15 +11,15 @@
     "description": "2D Roblox universe inside Geometry Dash with places, Gobux, Dashbux and chat!",
         "resources": {
         "sprites": [
-            "src/resources/Goblox_button.png",
-            "src/resources/Gobux.png",
-            "src/resources/Dashbux.png",
-            "src/resources/please_donate_icon.png",
-            "src/resources/chat_closed.png",
-            "src/resources/chat_open.png",
-            "src/resources/backpack_btn.png",
-            "src/resources/menu_esc_btn.png",
-            "src/resources/slot_empty.png",
-            "src/resources/slot_active.png"
+            "resources/Goblox_button.png",
+            "resources/Gobux.png",
+            "resources/Dashbux.png",
+            "resources/please_donate_icon.png",
+            "resources/chat_closed.png",
+            "resources/chat_open.png",
+            "resources/backpack_btn.png",
+            "resources/menu_esc_btn.png",
+            "resources/slot_empty.png",
+            "resources/slot_active.png"
         ]
     }
