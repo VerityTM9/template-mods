@@ -21,5 +21,6 @@ jobs:
       - uses: geode-sdk/build-geode-mod-docker@v1
         with:
           sdk: latest
+          project: default
           target: ${{ matrix.target }}
           upload: true
