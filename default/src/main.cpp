@@ -203,9 +203,11 @@ public:
     }
 };
 
-class RobloxDashPopup : public geode::Popup<> {
+class RobloxDashPopup : public geode::Popup {
 protected:
-    bool setup() override {
+    bool init() {
+        if (!Popup::init(420.f, 260.f)) return false;
+
         this->setTitle("ROBLOX DASH");
         auto winSize = m_mainLayer->getContentSize();
 
@@ -274,11 +276,11 @@ protected:
 public:
     static RobloxDashPopup* create() {
         auto ret = new RobloxDashPopup();
-        if (ret && ret->initAnchored(420.f, 260.f)) {
+        if (ret->init()) {
             ret->autorelease();
             return ret;
         }
-        CC_SAFE_DELETE(ret);
+        delete ret;
         return nullptr;
     }
 };
