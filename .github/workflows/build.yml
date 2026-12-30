@@ -1,56 +1,43 @@
 name: Build DecoForge
 
 on:
-workflow_dispatch:
-push:
-branches:
-- "**"
+  workflow_dispatch:
+  push:
+    branches:
+      - "**"
 
 jobs:
-build:
-strategy:
-fail-fast: false
-matrix:
-config:
-- name: Windows
-os: windows-latest
-target: Win64
-- name: macOS
-os: macos-latest
-target: MacOS
-- name: iOS
-os: macos-latest
-target: iOS
-- name: Android32
-os: ubuntu-latest
-target: Android32
-- name: Android64
-os: ubuntu-latest
-target: Android64
+  build:
+    name: Build ${{ matrix.config.target }}
+    runs-on: ubuntu-latest
 
-name: Build ${{ matrix.config.name }}
-runs-on: ${{ matrix.config.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - target: win
+          - target: macm1
+          - target: macintel
+          - target: ios
+          - target: android32
+          - target: android64
 
-steps:
-  - uses: actions/checkout@v7
+    steps:
+      - uses: actions/checkout@v7
 
-  - name: Build DecoForge
-    uses: geode-sdk/build-geode-mod@main
-    with:
-      path: default
-      target: ${{ matrix.config.target }}
-      combine: true
+      - name: Build DecoForge
+        uses: geode-sdk/build-geode-mod-docker@v1
+        with:
+          target: ${{ matrix.config.target }}
+          path: default
+          upload: true
 
-merge:
-name: Merge builds
-runs-on: ubuntu-latest
-needs: build
+  merge:
+    name: Merge DecoForge
+    runs-on: ubuntu-latest
+    needs: build
 
-steps:
-  - uses: geode-sdk/build-geode-mod/combine@main
-    id: build
-
-  - uses: actions/upload-artifact@v7
-    with:
-      name: DecoForge
-      path: ${{ steps.build.outputs.build-output }}
+    steps:
+      - uses: geode-sdk/build-geode-mod-docker/merge@v1
+        with:
+          upload: true
