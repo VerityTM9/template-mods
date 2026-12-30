@@ -1,7 +1,130 @@
 #include <Geode/Geode.hpp>
+#include <Geode/ui/Popup.hpp>
 #include <Geode/modify/EditorUI.hpp>
 
 using namespace geode::prelude;
+
+// ================================
+// DECOFORGE MENU
+// ================================
+
+class DecoForgePopup : public Popup<> {
+protected:
+    CCLabelBMFont* m_categoryLabel = nullptr;
+
+    bool setup() override {
+        this->setTitle("DecoForge");
+
+        auto size = m_mainLayer->getContentSize();
+
+        // Заголовок
+        auto title = CCLabelBMFont::create(
+            "SELECT DECORATION",
+            "goldFont.fnt"
+        );
+
+        title->setScale(0.65f);
+        title->setPosition({
+            size.width / 2,
+            size.height - 35.f
+        });
+
+        m_mainLayer->addChild(title);
+
+        // Категории
+        const char* categories[] = {
+            "BG",
+            "G",
+            "BLOCKS",
+            "SPIKES",
+            "DETAILS",
+            "OTHER"
+        };
+
+        auto categoryMenu = CCMenu::create();
+
+        float startX = size.width / 2 - 135.f;
+
+        for (int i = 0; i < 6; i++) {
+            auto sprite = ButtonSprite::create(
+                categories[i],
+                45,
+                true,
+                "goldFont.fnt",
+                "GJ_button_01.png",
+                25.f,
+                0.7f
+            );
+
+            auto button = CCMenuItemSpriteExtra::create(
+                sprite,
+                this,
+                menu_selector(DecoForgePopup::onCategory)
+            );
+
+            button->setTag(i);
+
+            button->setPosition({
+                startX + i * 54.f,
+                75.f
+            });
+
+            categoryMenu->addChild(button);
+        }
+
+        categoryMenu->setPosition({0, 0});
+        m_mainLayer->addChild(categoryMenu);
+
+        // Область содержимого
+        m_categoryLabel = CCLabelBMFont::create(
+            "Choose a category",
+            "bigFont.fnt"
+        );
+
+        m_categoryLabel->setScale(0.55f);
+        m_categoryLabel->setPosition({
+            size.width / 2,
+            size.height / 2
+        });
+
+        m_mainLayer->addChild(m_categoryLabel);
+
+        return true;
+    }
+
+    void onCategory(CCObject* sender) {
+        auto button = static_cast<CCNode*>(sender);
+        int category = button->getTag();
+
+        const char* names[] = {
+            "Background decorations",
+            "Ground decorations",
+            "Blocks",
+            "Spikes",
+            "Details",
+            "Other decorations"
+        };
+
+        m_categoryLabel->setString(names[category]);
+    }
+
+public:
+    static DecoForgePopup* create() {
+        auto ret = new DecoForgePopup();
+
+        if (ret->init(380.f, 260.f)) {
+            ret->autorelease();
+            return ret;
+        }
+
+        delete ret;
+        return nullptr;
+    }
+};
+
+// ================================
+// EDITOR BUTTON
+// ================================
 
 class $modify(DecoForgeEditor, EditorUI) {
     bool init(LevelEditorLayer* editorLayer) {
@@ -9,7 +132,8 @@ class $modify(DecoForgeEditor, EditorUI) {
             return false;
         }
 
-        auto winSize = CCDirector::sharedDirector()->getWinSize();
+        auto winSize =
+            CCDirector::sharedDirector()->getWinSize();
 
         auto buttonSprite = ButtonSprite::create(
             "DECOR",
@@ -31,22 +155,20 @@ class $modify(DecoForgeEditor, EditorUI) {
 
         auto menu = CCMenu::create();
         menu->addChild(button);
+
         menu->setPosition({
             winSize.width - 45.f,
             winSize.height - 45.f
         });
 
         menu->setID("decoforge-menu"_spr);
+
         this->addChild(menu, 100);
 
         return true;
     }
 
     void onDecorButton(CCObject*) {
-        FLAlertLayer::create(
-            "DecoForge",
-            "Welcome to DecoForge!",
-            "OK"
-        )->show();
+        DecoForgePopup::create()->show();
     }
 };
