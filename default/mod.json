@@ -1,16 +1,16 @@
 {
-	"geode": "{{ geode }}",
+	"geode": "6.1.0",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
 		"mac": "2.2091",
 		"ios": "2.2091"
 	},
-	"id": "{{ id }}",
-	"name": "{{ name }}",
-	"version": "{{ version }}",
-	"developer": "{{ developer }}",
-	"description": "{{ description }}",
+	"id": "veritytm.decoforge",
+	"name": "DecoForge",
+	"version": "1.0.0",
+	"developer": "VerityTM9",
+	"description": "Idk what to write",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3"
 	}
