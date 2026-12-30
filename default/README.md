@@ -1,12 +1,32 @@
 # DecoForge
-DecoForge - Automatic decoration tool for Geometry Dash levels.
 
-<img src="logo.png" width="250" alt="the mod's logo" />
+Automatic decoration tool for Geometry Dash levels.
 
-Extreme demon lol
+<img src="logo.png" width="250" alt="DecoForge Logo">
 
-## Beta version or not beta version..?
-Does version 1.0.0 mean it's not a beta version? Makes sense. Sometimes such versions can confuse you. So read the mod description.
+## About
 
-## I don't know what to write anymore..
-Uhhh, Can an update be released?
+DecoForge is a Geode mod designed to make
+level decoration easier and faster.
+
+## Features
+
+- Original Geometry Dash sprites
+- Decoration library
+- Background and Glow categories
+- Blocks, Spikes and Details
+- Text decorations
+- Automatic decoration generator
+- Undo support
+
+## Supported versions
+
+Geometry Dash 2.2091
+
+## Development
+
+DecoForge is currently in development.
+
+## Credits
+
+Created by VerityTM9.
