@@ -10,7 +10,7 @@
 	"name": "DecoForge",
 	"version": "1.0.0",
 	"developer": "VerityTM9",
-	"description": "Idk what to write",
+	"description": "Automatic decoration tool for Geometry Dash levels.",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3"
 	}
