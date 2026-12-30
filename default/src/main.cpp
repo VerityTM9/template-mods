@@ -4,16 +4,14 @@
 
 using namespace geode::prelude;
 
-// ================================
-// DECOFORGE POPUP
-// ================================
-
 class DecoForgePopup : public Popup {
 protected:
     CCLabelBMFont* m_categoryLabel = nullptr;
+    CCLabelBMFont* m_selectionLabel = nullptr;
+    CCMenu* m_objectsMenu = nullptr;
 
     bool init() {
-        if (!Popup::init(380.f, 260.f)) {
+        if (!Popup::init(380.f, 280.f)) {
             return false;
         }
 
@@ -21,6 +19,7 @@ protected:
 
         auto size = this->getContentSize();
 
+        // Заголовок
         auto title = CCLabelBMFont::create(
             "SELECT DECORATION",
             "goldFont.fnt"
@@ -29,11 +28,12 @@ protected:
         title->setScale(0.65f);
         title->setPosition({
             size.width / 2,
-            size.height - 55.f
+            size.height - 35.f
         });
 
         this->addChild(title);
 
+        // Категории
         const char* categories[] = {
             "BG",
             "G",
@@ -45,8 +45,6 @@ protected:
 
         auto categoryMenu = CCMenu::create();
 
-        float startX = size.width / 2 - 135.f;
-
         for (int i = 0; i < 6; i++) {
             auto sprite = ButtonSprite::create(
                 categories[i],
@@ -55,7 +53,7 @@ protected:
                 "goldFont.fnt",
                 "GJ_button_01.png",
                 25.f,
-                0.7f
+                0.65f
             );
 
             auto button = CCMenuItemSpriteExtra::create(
@@ -67,7 +65,7 @@ protected:
             button->setTag(i);
 
             button->setPosition({
-                startX + i * 54.f,
+                -150.f + i * 60.f,
                 0.f
             });
 
@@ -75,12 +73,13 @@ protected:
         }
 
         categoryMenu->setPosition({
-            0.f,
-            75.f
+            size.width / 2,
+            size.height - 75.f
         });
 
         this->addChild(categoryMenu);
 
+        // Название категории
         m_categoryLabel = CCLabelBMFont::create(
             "Choose a category",
             "bigFont.fnt"
@@ -89,10 +88,34 @@ protected:
         m_categoryLabel->setScale(0.55f);
         m_categoryLabel->setPosition({
             size.width / 2,
-            size.height / 2
+            size.height - 110.f
         });
 
         this->addChild(m_categoryLabel);
+
+        // Область блоков
+        m_objectsMenu = CCMenu::create();
+
+        m_objectsMenu->setPosition({
+            size.width / 2,
+            size.height / 2 - 5.f
+        });
+
+        this->addChild(m_objectsMenu);
+
+        // Информация о выборе
+        m_selectionLabel = CCLabelBMFont::create(
+            "No decoration selected",
+            "bigFont.fnt"
+        );
+
+        m_selectionLabel->setScale(0.45f);
+        m_selectionLabel->setPosition({
+            size.width / 2,
+            48.f
+        });
+
+        this->addChild(m_selectionLabel);
 
         return true;
     }
@@ -102,15 +125,67 @@ protected:
         int category = button->getTag();
 
         const char* names[] = {
-            "Background decorations",
-            "Ground decorations",
+            "Background",
+            "Ground",
             "Blocks",
             "Spikes",
             "Details",
-            "Other decorations"
+            "Other"
         };
 
         m_categoryLabel->setString(names[category]);
+
+        // Очищаем старые элементы
+        m_objectsMenu->removeAllChildren();
+
+        if (category == 2) {
+            showBlocks();
+        }
+    }
+
+    void showBlocks() {
+        // Временные кнопки выбора.
+        // Здесь позже подключим настоящие игровые объекты.
+
+        for (int i = 0; i < 12; i++) {
+            auto sprite = ButtonSprite::create(
+                fmt::format("BLOCK {}", i + 1).c_str(),
+                40,
+                true,
+                "goldFont.fnt",
+                "GJ_button_01.png",
+                25.f,
+                0.6f
+            );
+
+            auto button = CCMenuItemSpriteExtra::create(
+                sprite,
+                this,
+                menu_selector(DecoForgePopup::onBlockSelected)
+            );
+
+            button->setTag(i + 1);
+
+            button->setPosition({
+                -120.f + (i % 4) * 80.f,
+                35.f - (i / 4) * 45.f
+            });
+
+            m_objectsMenu->addChild(button);
+        }
+    }
+
+    void onBlockSelected(CCObject* sender) {
+        auto button = static_cast<CCNode*>(sender);
+
+        int blockID = button->getTag();
+
+        m_selectionLabel->setString(
+            fmt::format(
+                "Selected block: {}",
+                blockID
+            ).c_str()
+        );
     }
 
 public:
@@ -127,9 +202,9 @@ public:
     }
 };
 
-// ================================
+// =================================
 // EDITOR BUTTON
-// ================================
+// =================================
 
 class $modify(DecoForgeEditor, EditorUI) {
     bool init(LevelEditorLayer* editorLayer) {
@@ -159,6 +234,7 @@ class $modify(DecoForgeEditor, EditorUI) {
         button->setID("decoforge-button"_spr);
 
         auto menu = CCMenu::create();
+
         menu->addChild(button);
 
         menu->setPosition({
