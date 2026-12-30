@@ -8,7 +8,7 @@
 	},
 	"id": "veritytm.decoforge",
 	"name": "DecoForge",
-	"version": "1.0.0",
+	"version": "v1.0.0",
 	"developer": "VerityTM9",
 	"description": "Automatic decoration tool for Geometry Dash levels.",
 	"dependencies": {
