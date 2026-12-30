@@ -5,19 +5,22 @@
 using namespace geode::prelude;
 
 // ================================
-// DECOFORGE MENU
+// DECOFORGE POPUP
 // ================================
 
-class DecoForgePopup : public Popup<> {
+class DecoForgePopup : public Popup {
 protected:
     CCLabelBMFont* m_categoryLabel = nullptr;
 
-    bool setup() override {
+    bool init() {
+        if (!Popup::init(380.f, 260.f)) {
+            return false;
+        }
+
         this->setTitle("DecoForge");
 
-        auto size = m_mainLayer->getContentSize();
+        auto size = this->getContentSize();
 
-        // Заголовок
         auto title = CCLabelBMFont::create(
             "SELECT DECORATION",
             "goldFont.fnt"
@@ -26,12 +29,11 @@ protected:
         title->setScale(0.65f);
         title->setPosition({
             size.width / 2,
-            size.height - 35.f
+            size.height - 55.f
         });
 
-        m_mainLayer->addChild(title);
+        this->addChild(title);
 
-        // Категории
         const char* categories[] = {
             "BG",
             "G",
@@ -66,16 +68,19 @@ protected:
 
             button->setPosition({
                 startX + i * 54.f,
-                75.f
+                0.f
             });
 
             categoryMenu->addChild(button);
         }
 
-        categoryMenu->setPosition({0, 0});
-        m_mainLayer->addChild(categoryMenu);
+        categoryMenu->setPosition({
+            0.f,
+            75.f
+        });
 
-        // Область содержимого
+        this->addChild(categoryMenu);
+
         m_categoryLabel = CCLabelBMFont::create(
             "Choose a category",
             "bigFont.fnt"
@@ -87,7 +92,7 @@ protected:
             size.height / 2
         });
 
-        m_mainLayer->addChild(m_categoryLabel);
+        this->addChild(m_categoryLabel);
 
         return true;
     }
@@ -112,7 +117,7 @@ public:
     static DecoForgePopup* create() {
         auto ret = new DecoForgePopup();
 
-        if (ret->init(380.f, 260.f)) {
+        if (ret->init()) {
             ret->autorelease();
             return ret;
         }
@@ -169,6 +174,10 @@ class $modify(DecoForgeEditor, EditorUI) {
     }
 
     void onDecorButton(CCObject*) {
-        DecoForgePopup::create()->show();
+        auto popup = DecoForgePopup::create();
+
+        if (popup) {
+            popup->show();
+        }
     }
 };
