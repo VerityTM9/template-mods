@@ -1,2 +1,4 @@
 # 1.0.0
-Idk what to write
+- Initial release.
+- Added DecoForge mod structure.
+- More features coming soon! 
