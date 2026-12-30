@@ -1,7 +1,7 @@
 # DecoForge
-I'm just creating a mod.
+DecoForge - Automatic decoration tool for Geometry Dash levels.
 
-<img src="logo.png" width="150" alt="the mod's logo" />
+<img src="logo.png" width="250" alt="the mod's logo" />
 
 Extreme demon lol
 
