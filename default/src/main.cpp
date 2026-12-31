@@ -10,6 +10,9 @@ protected:
     CCLabelBMFont* m_selectionLabel = nullptr;
     CCMenu* m_objectsMenu = nullptr;
 
+    int m_selectedBlock = 0;
+    int m_selectedColor = -1;
+
     bool init() {
         if (!Popup::init(380.f, 280.f)) {
             return false;
@@ -35,12 +38,8 @@ protected:
 
         // Категории
         const char* categories[] = {
-            "BG",
-            "G",
-            "BLOCKS",
-            "SPIKES",
-            "DETAILS",
-            "OTHER"
+            "BG", "G", "BLOCKS",
+            "SPIKES", "DETAILS", "OTHER"
         };
 
         auto categoryMenu = CCMenu::create();
@@ -93,7 +92,7 @@ protected:
 
         this->addChild(m_categoryLabel);
 
-        // Область блоков
+        // Область объектов
         m_objectsMenu = CCMenu::create();
 
         m_objectsMenu->setPosition({
@@ -117,9 +116,37 @@ protected:
 
         this->addChild(m_selectionLabel);
 
+        // Кнопка OK
+        auto okSprite = ButtonSprite::create(
+            "OK",
+            40,
+            true,
+            "goldFont.fnt",
+            "GJ_button_01.png",
+            30.f,
+            0.8f
+        );
+
+        auto okButton = CCMenuItemSpriteExtra::create(
+            okSprite,
+            this,
+            menu_selector(DecoForgePopup::onOK)
+        );
+
+        auto okMenu = CCMenu::create();
+        okMenu->addChild(okButton);
+
+        okMenu->setPosition({
+            size.width / 2,
+            20.f
+        });
+
+        this->addChild(okMenu);
+
         return true;
     }
 
+    // Выбор категории
     void onCategory(CCObject* sender) {
         auto button = static_cast<CCNode*>(sender);
         int category = button->getTag();
@@ -135,18 +162,22 @@ protected:
 
         m_categoryLabel->setString(names[category]);
 
-        // Очищаем старые элементы
         m_objectsMenu->removeAllChildren();
+
+        m_selectedBlock = 0;
+        m_selectedColor = -1;
+
+        m_selectionLabel->setString(
+            "No decoration selected"
+        );
 
         if (category == 2) {
             showBlocks();
         }
     }
 
+    // Тестовые блоки
     void showBlocks() {
-        // Временные кнопки выбора.
-        // Здесь позже подключим настоящие игровые объекты.
-
         for (int i = 0; i < 12; i++) {
             auto sprite = ButtonSprite::create(
                 fmt::format("BLOCK {}", i + 1).c_str(),
@@ -175,15 +206,107 @@ protected:
         }
     }
 
+    // Выбор блока
     void onBlockSelected(CCObject* sender) {
         auto button = static_cast<CCNode*>(sender);
 
-        int blockID = button->getTag();
+        m_selectedBlock = button->getTag();
+        m_selectedColor = -1;
 
         m_selectionLabel->setString(
             fmt::format(
                 "Selected block: {}",
-                blockID
+                m_selectedBlock
+            ).c_str()
+        );
+    }
+
+    // Кнопка OK
+    void onOK(CCObject*) {
+        if (m_selectedBlock == 0) {
+            m_selectionLabel->setString(
+                "Select a decoration first!"
+            );
+            return;
+        }
+
+        m_categoryLabel->setString("Choose a color");
+
+        m_objectsMenu->removeAllChildren();
+
+        showColorPalette();
+    }
+
+    // Палитра цветов
+    void showColorPalette() {
+        const char* names[] = {
+            "RED",
+            "GREEN",
+            "BLUE",
+            "YELLOW",
+            "PURPLE",
+            "WHITE"
+        };
+
+        ccColor3B colors[] = {
+            {255, 0, 0},
+            {0, 255, 0},
+            {0, 100, 255},
+            {255, 255, 0},
+            {180, 0, 255},
+            {255, 255, 255}
+        };
+
+        for (int i = 0; i < 6; i++) {
+            auto sprite = ButtonSprite::create(
+                names[i],
+                40,
+                true,
+                "goldFont.fnt",
+                "GJ_button_01.png",
+                25.f,
+                0.6f
+            );
+
+            sprite->setColor(colors[i]);
+
+            auto button = CCMenuItemSpriteExtra::create(
+                sprite,
+                this,
+                menu_selector(DecoForgePopup::onColorSelected)
+            );
+
+            button->setTag(i);
+
+            button->setPosition({
+                -100.f + (i % 3) * 100.f,
+                25.f - (i / 3) * 55.f
+            });
+
+            m_objectsMenu->addChild(button);
+        }
+    }
+
+    // Выбор цвета
+    void onColorSelected(CCObject* sender) {
+        auto button = static_cast<CCNode*>(sender);
+
+        m_selectedColor = button->getTag();
+
+        const char* names[] = {
+            "Red",
+            "Green",
+            "Blue",
+            "Yellow",
+            "Purple",
+            "White"
+        };
+
+        m_selectionLabel->setString(
+            fmt::format(
+                "Block: {} | Color: {}",
+                m_selectedBlock,
+                names[m_selectedColor]
             ).c_str()
         );
     }
@@ -234,7 +357,6 @@ class $modify(DecoForgeEditor, EditorUI) {
         button->setID("decoforge-button"_spr);
 
         auto menu = CCMenu::create();
-
         menu->addChild(button);
 
         menu->setPosition({
